@@ -1,0 +1,10 @@
+{
+  "name": "puzzletube-generator",
+  "private": true,
+  "type": "module",
+  "description": "Генератор шифра для PuzzleTube: гравировка цифр через opentype.js + manifold-3d (vendored в vendor/)",
+  "scripts": {
+    "test": "node test_engrave.mjs",
+    "export": "node export_rings.mjs"
+  }
+}

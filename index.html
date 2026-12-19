@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор шифра для PuzzleTube</title>
+<style>
+  :root { --fg:#e8e8e8; --bg:#16181d; --panel:#1f232b; --accent:#4da3ff; --border:#31363f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { padding:14px 20px; border-bottom:1px solid var(--border); }
+  header h1 { margin:0; font-size:18px; font-weight:600; }
+  header p { margin:4px 0 0; font-size:13px; color:#9aa3af; }
+  .layout { display:grid; grid-template-columns: 440px 1fr; gap:16px; padding:16px; }
+  @media (max-width: 900px){ .layout{ grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  .panel h2 { margin:0 0 10px; font-size:14px; text-transform:uppercase; letter-spacing:.05em; color:#9aa3af; }
+  label { display:block; font-size:13px; margin:10px 0 4px; color:#c6ccd4; }
+  input[type=text], select { width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--border);
+    background:#12151a; color:var(--fg); font-size:14px; }
+  input[type=range]{ width:100%; }
+  input[type=checkbox]{ margin-right:6px; }
+  .row { display:flex; gap:10px; align-items:center; }
+  .row input[type=range]{ flex:1; }
+  .val { min-width:56px; text-align:right; font-variant-numeric: tabular-nums; font-size:13px; }
+  button { cursor:pointer; border:1px solid var(--border); background:#2a3140; color:var(--fg);
+    border-radius:6px; padding:9px 14px; font-size:14px; margin:4px 6px 0 0; }
+  button:hover { background:#34405a; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#08131f; font-weight:600; }
+  .hint { font-size:12px; color:#8b95a1; line-height:1.5; margin-top:10px; }
+  .viewer-wrap { position:relative; }
+  #viewer { width:100%; height:calc(100vh - 140px); min-height:480px; border-radius:10px; overflow:hidden;
+    border:1px solid var(--border); }
+  #status { position:absolute; left:12px; top:12px; background:rgba(10,12,16,.8); padding:6px 12px;
+    border-radius:6px; font-size:13px; display:none; }
+  #edgesLabel { position:absolute; left:12px; top:12px; z-index:2; margin:0;
+    background:rgba(10,12,16,.8); padding:6px 12px; border-radius:6px; cursor:pointer; }
+  .ringcheck { font-size:13px; }
+  /* Сетка ячеек (повёрнута на 90°): строка = ячейка, колонки = кольца */
+  .grid { display:grid; grid-template-columns: 76px repeat(4, minmax(0,1fr));
+    gap:6px; align-items:center; margin-top:10px; }
+  .grid .hd { font-size:12px; color:#9aa3af; text-align:center; }
+  .grid .hd.win { color:var(--accent); }
+  .grid .rn { font-size:13px; color:#c6ccd4; }
+  .grid .rn.win { color:var(--accent); }
+  .grid input[type=text] { text-align:center; padding:7px 2px; font-size:14px; }
+  .grid input[type=text].win { background:#12233a; border-color:var(--accent);
+    color:var(--accent); font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Генератор шифра для PuzzleTube</h1>
+  <p>Введите код — приложение гравировало его на 4 кольцах: цифра углубляется в
+     поверхность кольца. Когда кольцо повёрнут так, что гравировка совпадает с окном-прорезью,
+     цифра видна в окне — шифр «открыт».</p>
+</header>
+
+<div class="layout">
+  <div class="panel">
+    <h2>Параметры</h2>
+
+    <label for="code">Код (до 4 цифр, по одной на кольцо)</label>
+    <input id="code" type="text" inputmode="numeric" maxlength="4" value="2027" placeholder="например 2027">
+    <div style="margin-top:8px">
+      <button id="btnApply">Применить гравировку</button>
+    </div>
+
+    <h2 style="margin-top:16px">Сетка ячеек — 4 кольца × 8 ячеек</h2>
+    <div class="hint" style="margin-top:0">Клетка «окно» фиксирована цифрой из кода: она стоит на φ=180°
+      (оконная ячейка кольца) и видна в окне-прорези. Остальные клетки идут подряд
+      от цифры кода по кругу: ввели 2 → 2, 3, 4, 5, 6, 7, 8, 9. Клетки можно
+      править вручную; при смене кода строка заполняется заново.</div>
+    <div id="gridWrap"></div>
+
+    <label>Глубина гравировки (мм)</label>
+    <div class="row">
+      <input id="depth" type="range" min="0.1" max="1.0" step="0.1" value="0.6">
+      <span class="val" id="depthVal">0.6 мм</span>
+    </div>
+    <div class="hint">Цифра углубляется в наружную поверхность кольца (r≈15.75 мм) на эту величину.
+      При повороте кольца окном-прорезью цифра читается как гравировка в окне;
+      0.6 мм по умолчанию.</div>
+
+    <div style="margin-top:14px">
+      <button id="btnExportMiddle">Скачать middle STL</button>
+    </div>
+    <div id="ringExports" style="margin-top:8px"></div>
+    <div class="hint" id="exportHint">Каждое кольцо экспортируется отдельным STL-файлом для печати.
+      Кнопка «Скачать middle STL» сохраняет среднюю деталь PuzzleTubeV2_blank_middle.</div>
+  </div>
+
+  <div class="panel viewer-wrap">
+    <div id="viewer"></div>
+    <label id="edgesLabel"><input id="edges" type="checkbox" checked> render edges</label>
+    <div id="status">Загрузка…</div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "./vendor/opentype.mjs": "https://cdn.jsdelivr.net/npm/opentype.js@2.0.2/dist/opentype.mjs",
+    "./vendor/manifold.js": "https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js"
+  }
+}
+</script>
+<script type="module" src="js/app.js?v=14"></script>
+</body>
+</html>
