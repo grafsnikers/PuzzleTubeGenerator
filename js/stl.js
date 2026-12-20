@@ -44,6 +44,26 @@ export function flipSTLBuffer(buffer, cy = RING_FLIP_Y, cz = RING_FLIP_Z) {
   return out;
 }
 
+// Поворот кольца на 180° вокруг оси цилиндра (ось Z через центр x=y=15.75):
+// x → 2·cx − x, y → 2·cy − y; нормали nx, ny меняют знак.
+export function rotateSTLZ180(buffer, cx = RING_FLIP_Y, cy = RING_FLIP_Y) {
+  const view = new DataView(buffer);
+  const n = Math.floor((buffer.byteLength - 84) / 50);
+  const out = buffer.slice(0);
+  const ov = new DataView(out);
+  for (let t = 0; t < n; t++) {
+    const base = 84 + t * 50;
+    ov.setFloat32(base, -view.getFloat32(base, true), true);
+    ov.setFloat32(base + 4, -view.getFloat32(base + 4, true), true);
+    for (let k = 0; k < 3; k++) {
+      const o = base + 12 + k * 12;
+      ov.setFloat32(o, 2 * cx - view.getFloat32(o, true), true);
+      ov.setFloat32(o + 4, 2 * cy - view.getFloat32(o + 4, true), true);
+    }
+  }
+  return out;
+}
+
 // Запись: triangles — плотный Float32Array по 12 float на треугольник.
 export function writeSTL(triangles, header = 'PuzzleTube cipher') {
   const n = triangles.length / 12;

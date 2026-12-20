@@ -1,13 +1,13 @@
 // Тест гравировки: прогоняет generateRing по blank-кольцу и печатает
 // ASCII-развёртку канавки (вершины глубже стенки), вид снаружи:
 // +U вправо, +z вверх. Дополнительно проверяет watertight-сетку (manifold).
-import { parseSTL, flipSTLBuffer } from './js/stl.js';
+import { parseSTL, flipSTLBuffer, rotateSTLZ180 } from './js/stl.js';
 import { generateRing, CENTER } from './js/engrave.js';
 import { initManifold, stlToManifold } from './js/manifold3d.js';
 import { readFileSync } from 'fs';
 
 const buf = readFileSync('stlModels/PuzzleTubeV2_blank_ring1.stl');
-const parsed = parseSTL(flipSTLBuffer(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)));
+const parsed = parseSTL(rotateSTLZ180(flipSTLBuffer(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))));
 
 const relief = 0.5;
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));

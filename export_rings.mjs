@@ -1,7 +1,7 @@
 // Экспорт колец с гравировкой сетки ячеек текущим кодом (для проверки в слайсере).
 //   node export_rings.mjs [код] [outdir]
 //   код   — 4 цифры (по одной на кольцо), по умолчанию 2027
-import { parseSTL, writeSTL, flipSTLBuffer } from './js/stl.js';
+import { parseSTL, writeSTL, flipSTLBuffer, rotateSTLZ180 } from './js/stl.js';
 import { generateRing, CENTER, CELL_COUNT, cellPhi, init } from './js/engrave.js';
 import { parseCode, autofillRow } from './js/symbols.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
@@ -27,7 +27,7 @@ await init(); // WASM manifold + шрифт
 for (let i = 0; i < 4; i++) {
   const buf = readFileSync(`stlModels/PuzzleTubeV2_blank_ring${i + 1}.stl`);
   const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-  const parsed = parseSTL(flipSTLBuffer(ab)); // кольцо перевёрнуто «язычком» вниз
+  const parsed = parseSTL(rotateSTLZ180(flipSTLBuffer(ab))); // перевёрнуто «язычком» вниз + поворот на 180° вокруг оси
   const cells = ringCells(i);
   const tris = await generateRing(parsed, cells, 0.5);
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-import { parseSTL, writeSTL, flipSTLBuffer } from './stl.js';
+import { parseSTL, writeSTL, flipSTLBuffer, rotateSTLZ180 } from './stl.js';
 import { generateRing, CENTER, CELL_COUNT, cellPhi, init as initEngrave, unsupportedSymbols } from './engrave.js';
 import { parseCode, firstSymbol, autofillRow } from './symbols.js';
 
@@ -208,7 +208,10 @@ async function fetchParse(url, flip = false) {
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`Failed to load ${url}`);
   let buf = await resp.arrayBuffer();
-  if (flip) buf = flipSTLBuffer(buf); // кольца переворачиваем «язычком» вниз
+  if (flip) {
+    buf = flipSTLBuffer(buf); // кольца переворачиваем «язычком» вниз
+    buf = rotateSTLZ180(buf); // и поворачиваем на 180° вокруг оси, чтобы совпало окно
+  }
   const parsed = parseSTL(buf);
   const geometry = stlLoader.parse(buf);
   geometry.computeVertexNormals();
