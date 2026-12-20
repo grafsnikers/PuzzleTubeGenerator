@@ -88,8 +88,11 @@ The script writes `ring1_code_<symbol>.stl` through `ring4_code_<symbol>.stl` us
 │   └── LiberationSans-Bold.ttf
 ├── stlModels/              # Blank PuzzleTube V2 middle part and four rings
 ├── vendor/                 # Vendored manifold-3d and opentype.js builds
+├── licenses/               # Full license texts for third-party components
 ├── export_rings.mjs        # CLI ring export
 ├── test_engrave.mjs        # Engraving and watertightness test
+├── LICENSE                 # CC0 1.0 Universal (project code and docs)
+├── THIRD_PARTY_NOTICES.md  # Third-party licenses and model attribution
 └── package.json
 ```
 
@@ -110,3 +113,9 @@ The geometry constants in `js/engrave.js` and `js/app.js` are tuned to the blank
 - [manifold-3d](https://github.com/elalish/manifold) — robust mesh booleans.
 - [opentype.js](https://opentype.js.org/) — font parsing and glyph outlines.
 - [Liberation Sans Bold](https://github.com/liberationfonts/liberation-fonts) — bundled engraving font.
+
+## License
+
+This project's own source code and documentation are released under **CC0 1.0 Universal** — see [LICENSE](LICENSE). You can use, modify, and distribute it for any purpose, including commercial use, without asking permission and without any attribution requirement.
+
+Third-party components remain under their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the `licenses/` directory. The blank STL models in `stlModels/` belong to the original **Puzzle Tube for Gifting Cash** model by **N33 Designs** on MakerWorld and are governed by that model's terms.
