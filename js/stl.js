@@ -8,7 +8,7 @@ export function parseSTL(buffer) {
   // triangleCount в заголовке может быть недостоверен у некоторых слайсеров —
   // ориентируемся на фактический размер файла.
   const n = Math.floor((buffer.byteLength - 84) / 50);
-  if (n <= 0) throw new Error('Повреждённый STL: слишком маленький файл');
+  if (n <= 0) throw new Error('Corrupted STL: file too small');
   const data = new Float32Array(n * 12);
   for (let t = 0; t < n; t++) {
     const base = 84 + t * 50;

@@ -18,7 +18,7 @@ export function loadFont(url) {
           return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
         })
       : fetch(u).then((r) => {
-          if (!r.ok) throw new Error(`Не удалось загрузить шрифт ${u}`);
+          if (!r.ok) throw new Error(`Failed to load font ${u}`);
           return r.arrayBuffer();
         });
     fontPromise = bufP.then((buf) => opentype.parse(buf));

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Генератор шифра для PuzzleTube</title>
+<title>PuzzleTube Cipher Generator</title>
 <style>
   :root { --fg:#e8e8e8; --bg:#16181d; --panel:#1f232b; --accent:#4da3ff; --border:#31363f; }
   * { box-sizing: border-box; }
@@ -52,53 +52,53 @@
 </head>
 <body>
 <header>
-  <h1>Генератор шифра для PuzzleTube</h1>
-  <p>Введите код — приложение гравировало его на 4 кольцах: цифра углубляется в
-     поверхность кольца. Когда кольцо повёрнут так, что гравировка совпадает с окном-прорезью,
-     цифра видна в окне — шифр «открыт».</p>
+  <h1>PuzzleTube Cipher Generator</h1>
+  <p>Enter a code — the app engraves it on 4 rings: each character is recessed into
+     the ring surface. When a ring is rotated so that the engraving aligns with the slot window,
+     the character is visible in the window — the cipher is "open".</p>
 </header>
 
 <div class="layout">
   <div class="panel">
-    <h2>Параметры</h2>
+    <h2>Parameters</h2>
 
-    <label for="code">Код (до 4 символов, по одному на кольцо)</label>
-    <input id="code" type="text" value="2027" placeholder="например 2027, А5W★">
+    <label for="code">Code (up to 4 characters, one per ring)</label>
+    <input id="code" type="text" value="2027" placeholder="e.g. 2027, А5W★">
     <div style="margin-top:8px">
-      <button id="btnApply">Применить гравировку</button>
+      <button id="btnApply">Apply engraving</button>
     </div>
 
-    <h2 style="margin-top:16px">Сетка ячеек — 4 кольца × 8 ячеек</h2>
-    <div class="hint" style="margin-top:0">Клетка «окно» фиксирована символом из кода: она стоит на φ=180°
-      (оконная ячейка кольца) и видна в окне-прорези. Остальные клетки идут подряд
-      от символа кода: цифры по кругу (2 → 2, 3, 4, … 9, 0, 1), русские буквы по кругу
-      (А → А, Б, В, … Я), латинские буквы по кругу с сохранением регистра, прочие
-      символы (включая эмодзи) повторяются. Клетки можно править вручную; при смене
-      кода строка заполняется заново. Символы, которых нет в шрифте, пропускаются.</div>
+    <h2 style="margin-top:16px">Cell grid — 4 rings × 8 cells</h2>
+    <div class="hint" style="margin-top:0">The "window" cell is fixed by the character from the code: it sits at φ=180°
+      (the ring's window cell) and is visible in the slot window. The other cells follow in order
+      from the code character: digits wrap around (2 → 2, 3, 4, … 9, 0, 1), Russian letters wrap around
+      (А → А, Б, В, … Я), Latin letters wrap around preserving case, other
+      characters (including emoji) repeat. Cells can be edited manually; when the
+      code changes, the row is refilled. Characters missing from the font are skipped.</div>
     <div id="gridWrap"></div>
     <div id="glyphWarn" class="hint warn"></div>
 
-    <label>Глубина гравировки (мм)</label>
+    <label>Engraving depth (mm)</label>
     <div class="row">
       <input id="depth" type="range" min="0.1" max="1.0" step="0.1" value="0.6">
-      <span class="val" id="depthVal">0.6 мм</span>
+      <span class="val" id="depthVal">0.6 mm</span>
     </div>
-    <div class="hint">Символ углубляется в наружную поверхность кольца (r≈15.75 мм) на эту величину.
-      При повороте кольца окном-прорезью символ читается как гравировка в окне;
-      0.6 мм по умолчанию.</div>
+    <div class="hint">The character is recessed into the outer surface of the ring (r≈15.75 mm) by this amount.
+      When the ring is rotated so the slot window is over it, the character reads as an engraving in the window;
+      0.6 mm by default.</div>
 
     <div style="margin-top:14px">
-      <button id="btnExportMiddle">Скачать middle STL</button>
+      <button id="btnExportMiddle">Download middle STL</button>
     </div>
     <div id="ringExports" style="margin-top:8px"></div>
-    <div class="hint" id="exportHint">Каждое кольцо экспортируется отдельным STL-файлом для печати.
-      Кнопка «Скачать middle STL» сохраняет среднюю деталь PuzzleTubeV2_blank_middle.</div>
+    <div class="hint" id="exportHint">Each ring is exported as a separate STL file for printing.
+      The "Download middle STL" button saves the middle part PuzzleTubeV2_blank_middle.</div>
   </div>
 
   <div class="panel viewer-wrap">
     <div id="viewer"></div>
     <label id="edgesLabel"><input id="edges" type="checkbox" checked> render edges</label>
-    <div id="status">Загрузка…</div>
+    <div id="status">Loading…</div>
   </div>
 </div>
 

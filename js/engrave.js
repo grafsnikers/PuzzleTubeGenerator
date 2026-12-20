@@ -100,8 +100,8 @@ function buildPrism(ch, rotate90, relief, phi) {
   const height = R_SURFACE + R_MARGIN - t0;
   let prism = M.Manifold.extrude(contours, height);
   const st = prism.status();
-  if (st !== 'NoError') throw new Error(`Призма '${ch}': ${st}`);
-  if (prism.isEmpty()) throw new Error(`Призма '${ch}': пустая (проверьте обход контура)`);
+  if (st !== 'NoError') throw new Error(`Prism '${ch}': ${st}`);
+  if (prism.isEmpty()) throw new Error(`Prism '${ch}': empty (check contour winding)`);
 
   // 2. Аффинное разворачивание: локальная (X, Y, Z=t) →
   //    глобальная (CENTER + (t0+t)·(c,s) + X·(s,−c), z0 + Y).
@@ -161,6 +161,6 @@ export async function generateRing(parsed, cells, relief, { rotate90 = false } =
   const result = ring.subtract(tool.subtract(coreCylinder(relief)));
   const st = result.status();
   if (st !== 'NoError') throw new Error(`CSG: ${st}`);
-  if (result.isEmpty()) throw new Error('CSG: пустой результат');
+  if (result.isEmpty()) throw new Error('CSG: empty result');
   return manifoldToTris(result);
 }

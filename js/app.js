@@ -32,7 +32,7 @@ const statusEl = $('status');
 const ringExportsWrap = $('ringExports');
 
 depthSlider.addEventListener('input', () => {
-  depthVal.textContent = `${(+depthSlider.value).toFixed(1)} мм`;
+  depthVal.textContent = `${(+depthSlider.value).toFixed(1)} mm`;
   schedulePreview();
 });
 // ---- Сетка ячеек: 4 кольца × CELL_COUNT ячеек ----
@@ -81,14 +81,14 @@ function buildGridUI() {
   };
   // Таблица повёрнута на 90°: колонки — кольца, строки — ячейки.
   grid.appendChild(hd(''));
-  for (let r = 0; r < 4; r++) grid.appendChild(hd(`Кольцо ${r + 1}`));
+  for (let r = 0; r < 4; r++) grid.appendChild(hd(`Ring ${r + 1}`));
 
   for (let r = 0; r < 4; r++) gridInputs.push([]);
 
   for (let k = 0; k < CELL_COUNT; k++) {
     const rn = document.createElement('div');
     rn.className = 'rn' + (k === WINDOW_CELL ? ' win' : '');
-    rn.textContent = k === WINDOW_CELL ? `${k + 1}·окно` : String(k + 1);
+    rn.textContent = k === WINDOW_CELL ? `${k + 1}·window` : String(k + 1);
     grid.appendChild(rn);
 
     for (let r = 0; r < 4; r++) {
@@ -97,7 +97,7 @@ function buildGridUI() {
       if (k === WINDOW_CELL) {
         inp.className = 'win';
         inp.readOnly = true;          // фиксирована кодом
-        inp.title = 'Оконная клетка: символ берётся из кода';
+        inp.title = 'Window cell: character is taken from the code';
       }
       inp.addEventListener('input', () => {
         // Один символ (кодовая точка): эмодзи-суррогатная пара не рвётся.
@@ -205,7 +205,7 @@ const parts = {}; // index -> { geometry, parsed }
 
 async function fetchParse(url) {
   const resp = await fetch(url);
-  if (!resp.ok) throw new Error(`Не удалось загрузить ${url}`);
+  if (!resp.ok) throw new Error(`Failed to load ${url}`);
   const buf = await resp.arrayBuffer();
   const parsed = parseSTL(buf);
   const geometry = stlLoader.parse(buf);
@@ -215,7 +215,7 @@ async function fetchParse(url) {
 
 async function loadAll() {
   statusEl.style.display = 'block';
-  statusEl.textContent = 'Загрузка моделей…';
+  statusEl.textContent = 'Loading models…';
   try {
     for (let i = 0; i < FILES.length; i++) {
       const p = await fetchParse(FILES[i]);
@@ -246,14 +246,14 @@ async function loadAll() {
     scene.add(middleMesh);
     parts.middle = { ...mid, mesh: middleMesh };
     // WASM manifold + шрифт — до первого превью (кэшируются внутри)
-    statusEl.textContent = 'Инициализация геометрии…';
+    statusEl.textContent = 'Initializing geometry…';
     await initEngrave();
     updatePreview();
-    statusEl.textContent = 'Модели загружены';
+    statusEl.textContent = 'Models loaded';
     setTimeout(() => { statusEl.style.display = 'none'; }, 1500);
   } catch (e) {
-    statusEl.textContent = 'Ошибка загрузки: ' + e.message +
-      ' — откройте страницу через http-сервер (например: python -m http.server)';
+    statusEl.textContent = 'Load error: ' + e.message +
+      ' — open the page via an HTTP server (e.g. python -m http.server)';
     console.error(e);
   }
 }
@@ -290,8 +290,8 @@ async function refreshGlyphWarning() {
   const bad = await unsupportedSymbols([...syms]);
   if (token !== warnToken) return;
   if (bad.length) {
-    glyphWarnEl.textContent = `Шрифт не содержит глифы для: ${bad.join(' ')} — ` +
-      'эти ячейки будут пропущены при гравировке.';
+    glyphWarnEl.textContent = `The font has no glyphs for: ${bad.join(' ')} — ` +
+      'these cells will be skipped during engraving.';
     glyphWarnEl.style.display = 'block';
   } else {
     glyphWarnEl.textContent = '';
@@ -337,7 +337,7 @@ loadAll();
 const ringExportButtons = [];
 FILES.forEach((f, i) => {
   const btn = document.createElement('button');
-  btn.textContent = `Экспорт Кольцо ${i + 1}`;
+  btn.textContent = `Export Ring ${i + 1}`;
   btn.dataset.ring = String(i);
   btn.addEventListener('click', () => exportRings([i], btn));
   ringExportsWrap.appendChild(btn);
@@ -364,11 +364,11 @@ async function exportRing(i, code, relief) {
 // Экспорт набора колец; блокирует переданную кнопку на время работы.
 async function exportRings(indices, btn) {
   const code = currentCode();
-  if (code.length !== 4) { alert('Введите 4 символа кода'); return; }
+  if (code.length !== 4) { alert('Enter 4 code characters'); return; }
   if (!parts[0]) {
     btn.disabled = true;
     statusEl.style.display = 'block';
-    statusEl.textContent = 'Загрузка моделей…';
+    statusEl.textContent = 'Loading models…';
     try { await loadAll(); } catch (e) { btn.disabled = false; return; }
   }
   const relief = +depthSlider.value;
@@ -382,7 +382,7 @@ async function exportRings(indices, btn) {
 
 // ---- Экспорт средней детали ----
 btnExportMiddle.addEventListener('click', () => {
-  if (!parts.middle) { alert('Модели ещё загружаются…'); return; }
+  if (!parts.middle) { alert('Models are still loading…'); return; }
   const blob = new Blob(
     [writeSTL(parts.middle.parsed.data, 'PuzzleTube middle')],
     { type: 'model/stl' });
