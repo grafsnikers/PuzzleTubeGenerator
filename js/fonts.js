@@ -83,10 +83,15 @@ export function hasGlyph(font, ch) {
   return !!glyph && glyph.index !== 0 && !!glyph.path && glyph.path.commands.length > 0;
 }
 
+// Узкие символы: их нельзя растягивать по ширине до targetW — иначе i/I/l/j
+// превращаются в прямоугольники. Масштабируем пропорционально по высоте.
+const NARROW_SYMBOLS = new Set(['i', 'I', 'l', 'j']);
+
 // Глиф символа → массив замкнутых полилиний в мм (U,V), с bbox'ом в (0,0)..(w,h).
 // targetW/targetH — размер глифа в мм ДО поворота: глиф РАСТЯГИВАЕТСЯ
 // до габаритов targetW×targetH (независимые масштабы X/Y — пропорции глифа
 // не сохраняются, иначе узкие пропорциональные цифры выглядели бы сплющенными).
+// Исключение — NARROW_SYMBOLS: для них сохраняются пропорции (sx = sy).
 // При rotate90 — после растяжения поворот на 90° по часовой (u,v)→(−v,u):
 // итоговые габариты меняются местами (ширина↔высота). Знак поворота выверен
 // по базису камеры app.js (Three.js lookAt: screen-right=cross(f,up),
@@ -107,8 +112,10 @@ export function glyphContours(font, ch, { targetW, targetH, tol = 0.02, rotate90
     }
   }
   const gw = x1 - x0, gh = y1 - y0;
-  // 2. Независимые масштабы: em → мм (tol переводим в em-юниты через X-масштаб)
-  const sx = targetW / gw, sy = targetH / gh;
+  // 2. Независимые масштабы: em → мм (tol переводим в em-юниты через X-масштаб).
+  // Для узких символов (i, I, l, j) — единый масштаб по высоте, без растяжения.
+  const sy = targetH / gh;
+  const sx = NARROW_SYMBOLS.has(ch) ? sy : targetW / gw;
   const polys = commandsToPolylines(cmds, tol / sx);
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   // 3. Преобразование: em → мм, центрирование, инверсия Y (шрифт Y вверх → V вниз)
