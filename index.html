@@ -12,8 +12,27 @@
   header h1 { margin:0; font-size:18px; font-weight:600; }
   header p { margin:4px 0 0; font-size:13px; color:#9aa3af; }
   header a { color:var(--accent); }
-  .layout { display:grid; grid-template-columns: 440px 1fr; gap:16px; padding:16px; }
-  @media (max-width: 900px){ .layout{ grid-template-columns:1fr; } }
+  .layout { display:grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    gap:16px; padding:16px; align-items:start; }
+  /* ≥1200px: параметры фиксированной ширины */
+  @media (min-width: 1200px){
+    .layout { grid-template-columns: 420px minmax(0, 1fr); }
+  }
+  /* <900px: одна колонка — параметры сверху, превью ниже */
+  @media (max-width: 899px){
+    .layout { grid-template-columns:1fr; }
+  }
+  /* <600px: компактные отступы */
+  @media (max-width: 599px){
+    .layout { padding:10px; gap:10px; }
+    .panel { padding:12px; }
+  }
+  /* <600px: уплотнённая шапка с переносами, текст не обрезается */
+  @media (max-width: 599px){
+    header { padding:10px 12px; }
+    header h1 { font-size:16px; }
+    header p { font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+  }
   .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px; }
   .panel h2 { margin:0 0 10px; font-size:14px; text-transform:uppercase; letter-spacing:.05em; color:#9aa3af; }
   label { display:block; font-size:13px; margin:10px 0 4px; color:#c6ccd4; }
@@ -32,23 +51,49 @@
   .hint { font-size:12px; color:#8b95a1; line-height:1.5; margin-top:10px; }
   .hint.warn { color:#ffb454; display:none; }
   .viewer-wrap { position:relative; }
-  #viewer { width:100%; height:calc(100vh - 140px); min-height:480px; border-radius:10px; overflow:hidden;
-    border:1px solid var(--border); }
+  /* ≥1200px: превью «прилипает» при прокрутке (после базового position:relative) */
+  @media (min-width: 1200px){
+    .viewer-wrap { position:sticky; top:16px; }
+  }
+  #viewer { width:100%; height:calc(100vh - 150px); height:calc(100dvh - 150px); min-height:420px;
+    border-radius:10px; overflow:hidden; border:1px solid var(--border); }
+  /* <900px: превью ниже параметров, не обязано влезать в первый экран */
+  @media (max-width: 899px){
+    #viewer { height:56vh; height:56dvh; min-height:320px; }
+  }
+  @media (max-width: 599px){
+    #viewer { height:50vh; height:50dvh; min-height:280px; }
+  }
   #status { position:absolute; left:12px; top:12px; background:rgba(10,12,16,.8); padding:6px 12px;
     border-radius:6px; font-size:13px; display:none; }
   #edgesLabel { position:absolute; left:12px; top:12px; z-index:2; margin:0;
     background:rgba(10,12,16,.8); padding:6px 12px; border-radius:6px; cursor:pointer; }
   .ringcheck { font-size:13px; }
   /* Сетка ячеек (повёрнута на 90°): строка = ячейка, колонки = кольца */
-  .grid { display:grid; grid-template-columns: 76px repeat(4, minmax(0,1fr));
+  .grid { display:grid; grid-template-columns: clamp(54px, 16vw, 76px) repeat(4, minmax(0,1fr));
     gap:6px; align-items:center; margin-top:10px; }
   .grid .hd { font-size:12px; color:#9aa3af; text-align:center; }
   .grid .hd.win { color:var(--accent); }
-  .grid .rn { font-size:13px; color:#c6ccd4; }
+  .grid .rn { font-size:13px; color:#c6ccd4; white-space:nowrap; }
   .grid .rn.win { color:var(--accent); }
-  .grid input[type=text] { text-align:center; padding:7px 2px; font-size:14px; }
+  .grid input[type=text] { text-align:center; padding:7px 2px; font-size:14px; min-width:0; }
   .grid input[type=text].win { background:#12233a; border-color:var(--accent);
     color:var(--accent); font-weight:600; }
+  @media (max-width: 599px){
+    .grid { gap:4px; }
+    .grid .rn { font-size:12px; }
+    .grid input[type=text] { padding:6px 1px; }
+  }
+  /* Кнопки экспорта: ровный перенос на узких экранах */
+  #ringExports { display:flex; flex-wrap:wrap; gap:6px; }
+  #ringExports button { margin:0; }
+  /* Сенсорные экраны: 16px в полях против авто-зума iOS, крупные кнопки */
+  @media (pointer: coarse){
+    input[type=text], select { font-size:16px; }
+    .grid input[type=text] { font-size:16px; padding:8px 2px; }
+    button { min-height:44px; padding:11px 16px; }
+    #edgesLabel { padding:8px 12px; }
+  }
 </style>
 </head>
 <body>

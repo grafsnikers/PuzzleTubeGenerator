@@ -88,7 +88,8 @@ function buildGridUI() {
   for (let k = 0; k < CELL_COUNT; k++) {
     const rn = document.createElement('div');
     rn.className = 'rn' + (k === WINDOW_CELL ? ' win' : '');
-    rn.textContent = k === WINDOW_CELL ? `${k + 1}·window` : String(k + 1);
+    rn.textContent = k === WINDOW_CELL ? `${k + 1}·win` : String(k + 1);
+    if (k === WINDOW_CELL) rn.title = 'Window cell (φ=180°): character is taken from the code';
     grid.appendChild(rn);
 
     for (let r = 0; r < 4; r++) {
