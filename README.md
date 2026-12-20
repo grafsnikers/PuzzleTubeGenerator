@@ -4,6 +4,8 @@ A browser-based generator of 3D-printable STL files for the **PuzzleTube** mecha
 
 The app runs entirely in the browser: geometry is generated on the client, previewed in 3D, and exported as binary STL files ready for slicing.
 
+This project is a generator for the **[Puzzle Tube for Gifting Cash](https://makerworld.com/ru/models/2023265-puzzle-tube-for-gifting-cash#profileId-2180974)** model created by **N33 Designs** on MakerWorld. Huge thanks to N33 Designs for this great model!
+
 ## Features
 
 - Live 3D preview of the assembled tube and all four rings (Three.js).
