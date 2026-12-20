@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-import { parseSTL, writeSTL } from './stl.js';
+import { parseSTL, writeSTL, flipSTLBuffer } from './stl.js';
 import { generateRing, CENTER, CELL_COUNT, cellPhi, init as initEngrave, unsupportedSymbols } from './engrave.js';
 import { parseCode, firstSymbol, autofillRow } from './symbols.js';
 
@@ -204,10 +204,11 @@ resize();
 const stlLoader = new STLLoader();
 const parts = {}; // index -> { geometry, parsed }
 
-async function fetchParse(url) {
+async function fetchParse(url, flip = false) {
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`Failed to load ${url}`);
-  const buf = await resp.arrayBuffer();
+  let buf = await resp.arrayBuffer();
+  if (flip) buf = flipSTLBuffer(buf); // кольца переворачиваем «язычком» вниз
   const parsed = parseSTL(buf);
   const geometry = stlLoader.parse(buf);
   geometry.computeVertexNormals();
@@ -219,7 +220,7 @@ async function loadAll() {
   statusEl.textContent = 'Loading models…';
   try {
     for (let i = 0; i < FILES.length; i++) {
-      const p = await fetchParse(FILES[i]);
+      const p = await fetchParse(FILES[i], true);
       const mesh = new THREE.Mesh(
         p.geometry,
         new THREE.MeshStandardMaterial({ color: 0xffdd33, metalness: 0.1, roughness: 0.5 })

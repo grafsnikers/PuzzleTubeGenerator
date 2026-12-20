@@ -19,6 +19,31 @@ export function parseSTL(buffer) {
   return { triCount: n, data };
 }
 
+// Переворот модели «вверх ногами»: поворот на 180° вокруг горизонтальной оси X
+// (y → 2·cy − y, z → 2·cz − z; нормали ny, nz меняют знак). Это поворот, а не
+// зеркальное отражение, поэтому обход вершин (CCW) сохраняется.
+// Значения по умолчанию — центр габаритов кольца (y 0..31.5, z 0..9.7).
+export const RING_FLIP_Y = 15.75;
+export const RING_FLIP_Z = 4.85;
+
+export function flipSTLBuffer(buffer, cy = RING_FLIP_Y, cz = RING_FLIP_Z) {
+  const view = new DataView(buffer);
+  const n = Math.floor((buffer.byteLength - 84) / 50);
+  const out = buffer.slice(0); // копия: заголовок и attribute-байты не трогаем
+  const ov = new DataView(out);
+  for (let t = 0; t < n; t++) {
+    const base = 84 + t * 50;
+    ov.setFloat32(base + 4, -view.getFloat32(base + 4, true), true);
+    ov.setFloat32(base + 8, -view.getFloat32(base + 8, true), true);
+    for (let k = 0; k < 3; k++) {
+      const o = base + 12 + k * 12;
+      ov.setFloat32(o + 4, 2 * cy - view.getFloat32(o + 4, true), true);
+      ov.setFloat32(o + 8, 2 * cz - view.getFloat32(o + 8, true), true);
+    }
+  }
+  return out;
+}
+
 // Запись: triangles — плотный Float32Array по 12 float на треугольник.
 export function writeSTL(triangles, header = 'PuzzleTube cipher') {
   const n = triangles.length / 12;
