@@ -5,7 +5,7 @@
 // Mesh.boolean(Subtract) с кольцом.
 // Чистый модуль без DOM/Three.js — используется и приложением, и тестами.
 
-import { loadFont, glyphContours } from './fonts.js';
+import { loadFont, glyphContours, hasGlyph } from './fonts.js';
 import { initManifold, stlToManifold, manifoldToTris } from './manifold3d.js';
 
 // ---- Геометрия модели PuzzleTube (измерено по STL в stlModels/) ----
@@ -42,6 +42,21 @@ export async function init() {
   if (!font) font = await loadFont();
 }
 
+// Символы, для которых в шрифте нет глифа (будут пропущены при гравировке).
+// Принимает строку или массив символов; возвращает уникальные неподдерживаемые.
+export async function unsupportedSymbols(symbols) {
+  await init();
+  const out = [];
+  const seen = new Set();
+  for (const raw of symbols ?? []) {
+    const ch = String(raw ?? '');
+    if (!ch || seen.has(ch)) continue;
+    seen.add(ch);
+    if (!hasGlyph(font, ch)) out.push(ch);
+  }
+  return out;
+}
+
 // Кэш контуров глифа: символ+поворот → полилинии U,V в мм.
 const contourCache = new Map();
 
@@ -62,7 +77,7 @@ function buildPrism(ch, rotate90, relief, phi) {
     });
     contourCache.set(key, polys);
   }
-  if (!polys.length) throw new Error(`Пустой глиф '${ch}'`);
+  if (!polys.length) return null; // нет глифа в шрифте — ячейку пропускаем
 
   // Перевод U,V (мм на развёртке) → (дуга, высота) в координатах призмы,
   // с центрированием контура по фактическому bbox: X — дуга в мм (0 на φ=phi,
@@ -138,8 +153,10 @@ export async function generateRing(parsed, cells, relief, { rotate90 = false } =
   for (const cell of cells) {
     const { ch, phi = PHI_C, rotate90: rot = rotate90 } = cell;
     const prism = buildPrism(ch, rot, relief, phi);
+    if (!prism) continue; // символ без глифа в шрифте — пропускаем
     tool = tool ? tool.add(prism) : prism;
   }
+  if (!tool) return manifoldToTris(ring); // ни одной гравируемой ячейки
   // Цилиндрическое дно канавки: вычесть стержень-цилиндр радиуса R_IN.
   const result = ring.subtract(tool.subtract(coreCylinder(relief)));
   const st = result.status();

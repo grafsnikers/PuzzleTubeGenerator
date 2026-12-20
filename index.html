@@ -29,6 +29,7 @@
   button:disabled { opacity:.4; cursor:default; }
   button.primary { background:var(--accent); border-color:var(--accent); color:#08131f; font-weight:600; }
   .hint { font-size:12px; color:#8b95a1; line-height:1.5; margin-top:10px; }
+  .hint.warn { color:#ffb454; display:none; }
   .viewer-wrap { position:relative; }
   #viewer { width:100%; height:calc(100vh - 140px); min-height:480px; border-radius:10px; overflow:hidden;
     border:1px solid var(--border); }
@@ -61,26 +62,29 @@
   <div class="panel">
     <h2>Параметры</h2>
 
-    <label for="code">Код (до 4 цифр, по одной на кольцо)</label>
-    <input id="code" type="text" inputmode="numeric" maxlength="4" value="2027" placeholder="например 2027">
+    <label for="code">Код (до 4 символов, по одному на кольцо)</label>
+    <input id="code" type="text" value="2027" placeholder="например 2027, А5W★">
     <div style="margin-top:8px">
       <button id="btnApply">Применить гравировку</button>
     </div>
 
     <h2 style="margin-top:16px">Сетка ячеек — 4 кольца × 8 ячеек</h2>
-    <div class="hint" style="margin-top:0">Клетка «окно» фиксирована цифрой из кода: она стоит на φ=180°
+    <div class="hint" style="margin-top:0">Клетка «окно» фиксирована символом из кода: она стоит на φ=180°
       (оконная ячейка кольца) и видна в окне-прорези. Остальные клетки идут подряд
-      от цифры кода по кругу: ввели 2 → 2, 3, 4, 5, 6, 7, 8, 9. Клетки можно
-      править вручную; при смене кода строка заполняется заново.</div>
+      от символа кода: цифры по кругу (2 → 2, 3, 4, … 9, 0, 1), русские буквы по кругу
+      (А → А, Б, В, … Я), латинские буквы по кругу с сохранением регистра, прочие
+      символы (включая эмодзи) повторяются. Клетки можно править вручную; при смене
+      кода строка заполняется заново. Символы, которых нет в шрифте, пропускаются.</div>
     <div id="gridWrap"></div>
+    <div id="glyphWarn" class="hint warn"></div>
 
     <label>Глубина гравировки (мм)</label>
     <div class="row">
       <input id="depth" type="range" min="0.1" max="1.0" step="0.1" value="0.6">
       <span class="val" id="depthVal">0.6 мм</span>
     </div>
-    <div class="hint">Цифра углубляется в наружную поверхность кольца (r≈15.75 мм) на эту величину.
-      При повороте кольца окном-прорезью цифра читается как гравировка в окне;
+    <div class="hint">Символ углубляется в наружную поверхность кольца (r≈15.75 мм) на эту величину.
+      При повороте кольца окном-прорезью символ читается как гравировка в окне;
       0.6 мм по умолчанию.</div>
 
     <div style="margin-top:14px">
@@ -108,6 +112,6 @@
   }
 }
 </script>
-<script type="module" src="js/app.js?v=14"></script>
+<script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>

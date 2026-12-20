@@ -3,18 +3,20 @@
 //   код   — 4 цифры (по одной на кольцо), по умолчанию 2027
 import { parseSTL, writeSTL } from './js/stl.js';
 import { generateRing, CENTER, CELL_COUNT, cellPhi, init } from './js/engrave.js';
+import { parseCode, autofillRow } from './js/symbols.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 
-const code = (process.argv[2] || '2027').padEnd(4, '0').slice(0, 4);
+// Код — до 4 символов (цифры, буквы, прочие символы), недостающие → '0'.
+const code = parseCode(process.argv[2] || '2027');
+while (code.length < 4) code.push('0');
 const outdir = process.argv[3] || 'stl_out';
 mkdirSync(outdir, { recursive: true });
 
-// Ячейки кольца: цифры подряд от цифры кода по кругу (mod 10), ячейка 0
-// (оконная, φ=PHI_C) — цифра кода.
+// Ячейки кольца: ряд от символа кода по правилам symbols.js,
+// ячейка 0 (оконная, φ=PHI_C) — символ кода.
 function ringCells(i) {
-  const start = +code[i] || 0;
-  return Array.from({ length: CELL_COUNT }, (_, k) => ({
-    ch: String((start + k) % 10),
+  return autofillRow(code, i, CELL_COUNT).map((ch, k) => ({
+    ch,
     phi: cellPhi(k),
     rotate90: true,
   }));
@@ -51,6 +53,6 @@ for (let i = 0; i < 4; i++) {
     `r в зоне окна: ${minR.toFixed(2)}..${maxR.toFixed(2)} (стенка ~15.75, дно канавки ~15.25)`);
 
   writeFileSync(`${outdir}/ring${i + 1}_code_${code[i]}.stl`,
-    Buffer.from(writeSTL(tris, `PuzzleTube cipher ring${i + 1} code ${code}`)));
+    Buffer.from(writeSTL(tris, `PuzzleTube cipher ring${i + 1} code ${code.join('')}`)));
 }
 console.log(`записано в ${outdir}`);

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { parseSTL, writeSTL } from './stl.js';
-import { generateRing, CENTER, CELL_COUNT, cellPhi, init as initEngrave } from './engrave.js';
+import { generateRing, CENTER, CELL_COUNT, cellPhi, init as initEngrave, unsupportedSymbols } from './engrave.js';
+import { parseCode, firstSymbol, autofillRow } from './symbols.js';
 
 // ---- Геометрия модели PuzzleTube ----
 // Кольца надеваются на узкую часть средней детали (r≈11.05): секции
@@ -41,11 +42,13 @@ depthSlider.addEventListener('input', () => {
 // 9, 0, 1. При смене кода строка кольца перезаполняется заново.
 const WINDOW_CELL = 0;
 const gridWrap = $('gridWrap');
+const glyphWarnEl = $('glyphWarn');
 const gridState = Array.from({ length: 4 }, () => Array(CELL_COUNT).fill('0'));
 const gridInputs = []; // [кольцо][ячейка] -> input
 
+// Код → массив до 4 символов (кодовых точек, включая эмодзи).
 function currentCode() {
-  return (codeInput.value || '').replace(/\D/g, '').slice(0, 4);
+  return parseCode(codeInput.value);
 }
 
 // Ячейки кольца для generateRing: цифра + угол на окружности.
@@ -60,10 +63,10 @@ function syncGridInputs() {
       gridInputs[r][k].value = gridState[r][k];
 }
 
-// Автозаполнение кольца: цифры подряд от цифры кода по кругу (mod 10).
+// Автозаполнение кольца от символа кода (правила — в symbols.js).
 function autofillRing(r) {
-  const start = +(currentCode()[r] ?? '0') || 0;
-  for (let k = 0; k < CELL_COUNT; k++) gridState[r][k] = String((start + k) % 10);
+  const row = autofillRow(currentCode(), r, CELL_COUNT);
+  for (let k = 0; k < CELL_COUNT; k++) gridState[r][k] = row[k];
   syncGridInputs();
 }
 
@@ -91,16 +94,16 @@ function buildGridUI() {
     for (let r = 0; r < 4; r++) {
       const inp = document.createElement('input');
       inp.type = 'text';
-      inp.inputMode = 'numeric';
-      inp.maxLength = 1;
       if (k === WINDOW_CELL) {
         inp.className = 'win';
         inp.readOnly = true;          // фиксирована кодом
-        inp.title = 'Оконная клетка: цифра берётся из кода';
+        inp.title = 'Оконная клетка: символ берётся из кода';
       }
       inp.addEventListener('input', () => {
-        inp.value = inp.value.replace(/\D/g, '').slice(0, 1);
-        gridState[r][k] = inp.value || '0';
+        // Один символ (кодовая точка): эмодзи-суррогатная пара не рвётся.
+        const sym = firstSymbol(inp.value);
+        inp.value = sym;
+        gridState[r][k] = sym || '0';
         schedulePreview();
       });
       gridInputs[r][k] = inp;
@@ -114,7 +117,9 @@ buildGridUI();
 for (let r = 0; r < 4; r++) autofillRing(r);
 
 codeInput.addEventListener('input', () => {
-  codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 4);
+  // Любые символы (кодовые точки, включая эмодзи); нормализуем до 4 символов.
+  const norm = currentCode().join('');
+  if (codeInput.value !== norm) codeInput.value = norm;
   for (let r = 0; r < 4; r++) autofillRing(r);
   // Ввод кода: пересчёт откладывается на 1 секунду, чтобы не лагал интерфейс.
   schedulePreview(1000);
@@ -275,12 +280,32 @@ function trisToGeometry(triData) {
   return g;
 }
 
+// Предупреждение о символах, которых нет в шрифте (такие ячейки пропускаются).
+let warnToken = 0;
+async function refreshGlyphWarning() {
+  if (!glyphWarnEl) return;
+  const token = ++warnToken;
+  const syms = new Set();
+  for (const row of gridState) for (const ch of row) syms.add(ch);
+  const bad = await unsupportedSymbols([...syms]);
+  if (token !== warnToken) return;
+  if (bad.length) {
+    glyphWarnEl.textContent = `Шрифт не содержит глифы для: ${bad.join(' ')} — ` +
+      'эти ячейки будут пропущены при гравировке.';
+    glyphWarnEl.style.display = 'block';
+  } else {
+    glyphWarnEl.textContent = '';
+    glyphWarnEl.style.display = 'none';
+  }
+}
+
 // ---- Живое превью: CSG через manifold (асинхронно) ----
 // Гравировка берётся из состояния сетки (gridState), а не из кода напрямую:
 // код задаёт только оконную клетку. При быстром вводе устаревшие пересчёты
 // отбрасываются по token.
 let previewToken = 0;
 async function updatePreview() {
+  refreshGlyphWarning();
   const token = ++previewToken;
   const relief = +depthSlider.value;
   for (let i = 0; i < 4; i++) {
@@ -319,22 +344,27 @@ FILES.forEach((f, i) => {
   ringExportButtons.push(btn);
 });
 
-// Скачивает STL одного кольца.
+// Символ для имени файла: эмодзи/юрникод сохраняем, запрещённые в путях — в '_'.
+function safeFileSymbol(sym) {
+  return String(sym).replace(/[\\/:*?"<>|]/g, '_');
+}
+
+// Скачивает STL одного кольца. code — массив символов кода.
 async function exportRing(i, code, relief) {
   const tris = await generateRing(parts[i].parsed, ringCells(i), relief);
-  const blob = new Blob([writeSTL(tris, `PuzzleTube cipher ring${i + 1} code ${code}`)],
+  const blob = new Blob([writeSTL(tris, `PuzzleTube cipher ring${i + 1} code ${code.join('')}`)],
     { type: 'model/stl' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `ring${i + 1}_code_${code[i]}.stl`;
+  a.download = `ring${i + 1}_code_${safeFileSymbol(code[i])}.stl`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
 // Экспорт набора колец; блокирует переданную кнопку на время работы.
 async function exportRings(indices, btn) {
-  const code = (codeInput.value || '').replace(/\D/g, '').slice(0, 4);
-  if (code.length !== 4) { alert('Введите 4 цифры кода'); return; }
+  const code = currentCode();
+  if (code.length !== 4) { alert('Введите 4 символа кода'); return; }
   if (!parts[0]) {
     btn.disabled = true;
     statusEl.style.display = 'block';

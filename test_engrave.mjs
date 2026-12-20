@@ -12,7 +12,7 @@ const parsed = parseSTL(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.by
 const relief = 0.5;
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const rotate90 = process.argv.includes('--rot90');
-const chars = (args.join('') || '2037').split('');
+const chars = Array.from(args.join('') || '2037');
 
 //watertight-проверка через manifold
 const M = await initManifold();

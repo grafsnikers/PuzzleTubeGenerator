@@ -73,6 +73,16 @@ function commandsToPolylines(cmds, tol) {
   return polys;
 }
 
+// Есть ли в шрифте настоящий глиф для символа (не .notdef и не пустой).
+// Символ — одна кодовая точка; последовательности из нескольких кодексов
+// (например составные эмодзи) считаются неподдерживаемыми.
+export function hasGlyph(font, ch) {
+  const cps = Array.from(String(ch ?? ''));
+  if (cps.length !== 1) return false;
+  const glyph = font.charToGlyph(cps[0]);
+  return !!glyph && glyph.index !== 0 && !!glyph.path && glyph.path.commands.length > 0;
+}
+
 // Глиф символа → массив замкнутых полилиний в мм (U,V), с bbox'ом в (0,0)..(w,h).
 // targetW/targetH — размер глифа в мм ДО поворота: глиф РАСТЯГИВАЕТСЯ
 // до габаритов targetW×targetH (независимые масштабы X/Y — пропорции глифа
@@ -84,9 +94,9 @@ function commandsToPolylines(cmds, tol) {
 // (s,−c) — наверх на экране, «право» — вдоль +z. Поворот (v,−u) даёт
 // перевёрнутую (на 180°) цифру — проверено проекцией углов глифа.
 export function glyphContours(font, ch, { targetW, targetH, tol = 0.02, rotate90 = false } = {}) {
+  if (!hasGlyph(font, ch)) return [];
   const glyph = font.charToGlyph(ch);
   const cmds = glyph.path.commands;
-  if (!cmds.length) return [];
   // 1. BBox в единицах em (консервативно — с контрольными точками кривых).
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const c of cmds) {
